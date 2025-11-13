@@ -257,6 +257,55 @@ kubectl get pods -l app=hello-kubernetes-app
 kubectl describe service hello-kubernetes-app
 ```
 
+## Kubernetes Cluster API
+
+Bu proje ayrıca **Kubernetes Cluster API** implementasyonu içermektedir! Cluster API, Kubernetes cluster'larını deklaratif bir şekilde yönetmenizi sağlar.
+
+### 🚀 Cluster API ile Neler Yapabilirsiniz?
+
+- **Deklaratif Cluster Yönetimi**: YAML dosyaları ile cluster'ları tanımlayın
+- **Otomatik Provisioning**: Control plane ve worker node'ları otomatik oluşturun
+- **Kolay Ölçeklendirme**: Cluster'ınızı kolayca scale edin
+- **Multi-Cluster Yönetimi**: Birden fazla cluster'ı tek noktadan yönetin
+- **Infrastructure as Code**: GitOps friendly yapılandırma
+
+### 📚 Başlangıç
+
+Cluster API projesini kullanmaya başlamak için:
+
+```bash
+# Interaktif quick start
+cd cluster-api
+./quickstart.sh
+
+# Veya manuel olarak
+
+# 1. Management cluster kur
+cd cluster-api/management
+./setup-management-cluster.sh
+
+# 2. Workload cluster deploy et
+cd ../workload
+./deploy-workload-cluster.sh
+
+# 3. Durumu kontrol et
+cd ..
+./status.sh
+```
+
+### 📖 Detaylı Dokümantasyon
+
+Cluster API projesi hakkında detaylı bilgi için: [cluster-api/README.md](./cluster-api/README.md)
+
+Dokümantasyon içeriği:
+- Hızlı başlangıç rehberi
+- Cluster yönetimi ve ölçeklendirme
+- İleri seviye konular (GitOps, multi-provider, etc.)
+- Sorun giderme
+- Türkçe açıklamalar
+
+---
+
 ## Project Structure
 
 ```
@@ -268,6 +317,14 @@ kubectl describe service hello-kubernetes-app
 ├── k8s/                   # Kubernetes manifests
 │   ├── deployment.yaml    # Deployment configuration
 │   └── service.yaml       # Service configuration
+├── cluster-api/           # Cluster API project
+│   ├── README.md          # Cluster API documentation (Turkish)
+│   ├── quickstart.sh      # Interactive quick start
+│   ├── status.sh          # Status monitoring script
+│   ├── cleanup.sh         # Cleanup script
+│   ├── management/        # Management cluster setup
+│   ├── workload/          # Workload cluster manifests
+│   └── providers/         # Provider configurations
 └── README.md              # This file
 ```
 

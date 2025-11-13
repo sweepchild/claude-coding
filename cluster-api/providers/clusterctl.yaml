@@ -1,0 +1,30 @@
+# clusterctl configuration file
+# Place this in ~/.cluster-api/clusterctl.yaml
+
+# Provider configurations
+providers:
+  - name: "docker"
+    url: "https://github.com/kubernetes-sigs/cluster-api/releases/latest/infrastructure-components-docker.yaml"
+    type: "InfrastructureProvider"
+
+# Images overrides (optional)
+# Uncomment to use specific versions
+# images:
+#   all:
+#     repository: registry.k8s.io
+
+# Variables for cluster templates
+# These can be used during clusterctl generate cluster
+CLUSTER_NAME: "capi-workload-cluster"
+KUBERNETES_VERSION: "v1.28.0"
+CONTROL_PLANE_MACHINE_COUNT: "3"
+WORKER_MACHINE_COUNT: "3"
+
+# Docker provider specific settings
+DOCKER_SERVICE_DOMAIN: "cluster.local"
+DOCKER_POD_CIDRS: "192.168.0.0/16"
+DOCKER_SERVICE_CIDRS: "10.128.0.0/12"
+
+# Network settings
+POD_CIDR: "192.168.0.0/16"
+SERVICE_CIDR: "10.128.0.0/12"

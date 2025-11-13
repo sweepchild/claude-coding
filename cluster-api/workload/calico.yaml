@@ -1,0 +1,46 @@
+# This file contains instructions for installing Calico CNI
+# To install Calico on your workload cluster, run:
+# kubectl --kubeconfig=./capi-workload-cluster.kubeconfig \
+#   apply -f https://raw.githubusercontent.com/projectcalico/calico/v3.26.1/manifests/calico.yaml
+
+# Alternatively, you can use the clusterctl command:
+# clusterctl get kubeconfig capi-workload-cluster > capi-workload-cluster.kubeconfig
+# kubectl --kubeconfig=./capi-workload-cluster.kubeconfig \
+#   apply -f https://raw.githubusercontent.com/projectcalico/calico/v3.26.1/manifests/calico.yaml
+
+# Or apply the content directly (uncomment below to use):
+---
+# apiVersion: v1
+# kind: ConfigMap
+# metadata:
+#   name: calico-config
+#   namespace: kube-system
+# data:
+#   cni_network_config: |-
+#     {
+#       "name": "k8s-pod-network",
+#       "cniVersion": "0.3.1",
+#       "plugins": [
+#         {
+#           "type": "calico",
+#           "log_level": "info",
+#           "datastore_type": "kubernetes",
+#           "nodename": "__KUBERNETES_NODE_NAME__",
+#           "mtu": __CNI_MTU__,
+#           "ipam": {
+#               "type": "calico-ipam"
+#           },
+#           "policy": {
+#               "type": "k8s"
+#           },
+#           "kubernetes": {
+#               "kubeconfig": "__KUBECONFIG_FILEPATH__"
+#           }
+#         },
+#         {
+#           "type": "portmap",
+#           "snat": true,
+#           "capabilities": {"portMappings": true}
+#         }
+#       ]
+#     }
