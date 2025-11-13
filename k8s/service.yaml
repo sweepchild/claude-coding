@@ -5,7 +5,7 @@ metadata:
   labels:
     app: hello-kubernetes-app
 spec:
-  type: LoadBalancer
+  type: ClusterIP
   selector:
     app: hello-kubernetes-app
   ports:

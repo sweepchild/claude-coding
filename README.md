@@ -1,21 +1,26 @@
-# Hello Kubernetes App
+# Hello Kubernetes App with Gateway API
 
-A simple Node.js Express application containerized with Docker and ready for Kubernetes deployment.
+A modern Node.js Express application containerized with Docker and ready for Kubernetes deployment using the Kubernetes Gateway API for advanced traffic management.
 
 ## Features
 
 - Simple REST API with health checks
 - Containerized with Docker
 - Kubernetes-ready manifests
+- **Kubernetes Gateway API integration** for modern traffic routing
 - Production-ready configuration with resource limits
 - Health probes (liveness and readiness)
 - Graceful shutdown handling
+- Path-based routing with HTTPRoute
 
 ## API Endpoints
 
 - `GET /` - Main endpoint returning app info
 - `GET /health` - Health check endpoint
 - `GET /api/info` - System information
+- `GET /api/users` - Sample users data
+- `GET /api/products` - Sample products data
+- `GET /api/status` - Service status information
 
 ## Local Development
 
@@ -153,6 +158,252 @@ kubectl get service hello-kubernetes-app
 curl http://<EXTERNAL-IP>
 ```
 
+## Kubernetes Gateway API Deployment
+
+The Kubernetes Gateway API is the successor to Ingress, providing a more expressive, extensible, and role-oriented API for managing ingress traffic.
+
+### Prerequisites
+
+- Kubernetes cluster (v1.26+)
+- Gateway API CRDs installed
+- A Gateway API implementation (Istio, Envoy Gateway, Kong, etc.)
+
+### Install Gateway API CRDs
+
+```bash
+# Install the Gateway API CRDs
+kubectl apply -f https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.0.0/standard-install.yaml
+
+# Verify installation
+kubectl get crd gateways.gateway.networking.k8s.io
+kubectl get crd httproutes.gateway.networking.k8s.io
+```
+
+### Install a Gateway Controller
+
+Choose one of these popular Gateway API implementations:
+
+**Option 1: Istio (recommended for this example)**
+```bash
+# Download Istio
+curl -L https://istio.io/downloadIstio | sh -
+cd istio-*
+
+# Install Istio with Gateway API support
+./bin/istioctl install --set profile=minimal -y
+
+# Verify Istio is running
+kubectl get pods -n istio-system
+```
+
+**Option 2: Envoy Gateway**
+```bash
+# Install Envoy Gateway
+kubectl apply -f https://github.com/envoyproxy/gateway/releases/download/latest/install.yaml
+
+# Verify installation
+kubectl get pods -n envoy-gateway-system
+```
+
+**Option 3: Kong Gateway**
+```bash
+# Install Kong using Helm
+helm repo add kong https://charts.konghq.com
+helm repo update
+helm install kong kong/ingress -n kong --create-namespace
+
+# Verify installation
+kubectl get pods -n kong
+```
+
+### Deploy with Gateway API
+
+#### 1. Deploy the application and service
+
+```bash
+# Apply the deployment and service
+kubectl apply -f k8s/deployment.yaml
+kubectl apply -f k8s/service.yaml
+
+# Verify pods are running
+kubectl get pods -l app=hello-kubernetes-app
+```
+
+#### 2. Create the Gateway
+
+```bash
+# Apply the Gateway resource
+kubectl apply -f k8s/gateway.yaml
+
+# Check Gateway status
+kubectl get gateway hello-kubernetes-gateway
+
+# Wait for the Gateway to be ready
+kubectl wait --for=condition=Programmed gateway/hello-kubernetes-gateway --timeout=5m
+```
+
+#### 3. Create the HTTPRoute
+
+```bash
+# Apply the HTTPRoute
+kubectl apply -f k8s/httproute.yaml
+
+# Verify the route
+kubectl get httproute hello-kubernetes-route
+
+# Check route status
+kubectl describe httproute hello-kubernetes-route
+```
+
+#### 4. Get the Gateway IP/Hostname
+
+```bash
+# Get the Gateway address
+kubectl get gateway hello-kubernetes-gateway -o jsonpath='{.status.addresses[0].value}'
+
+# Or describe the Gateway
+kubectl describe gateway hello-kubernetes-gateway
+```
+
+#### 5. Access the application
+
+**Using the Gateway IP:**
+```bash
+# Get the Gateway external IP
+GATEWAY_IP=$(kubectl get gateway hello-kubernetes-gateway -o jsonpath='{.status.addresses[0].value}')
+
+# Test the endpoints
+curl -H "Host: hello-kubernetes.example.com" http://$GATEWAY_IP/
+curl -H "Host: hello-kubernetes.example.com" http://$GATEWAY_IP/health
+curl -H "Host: hello-kubernetes.example.com" http://$GATEWAY_IP/api/info
+curl -H "Host: hello-kubernetes.example.com" http://$GATEWAY_IP/api/users
+curl -H "Host: hello-kubernetes.example.com" http://$GATEWAY_IP/api/products
+curl -H "Host: hello-kubernetes.example.com" http://$GATEWAY_IP/api/status
+```
+
+**For local testing with port-forward:**
+```bash
+# Find the Gateway controller pod (for Istio)
+kubectl port-forward -n istio-system svc/istio-ingressgateway 8080:80
+
+# Test locally
+curl -H "Host: hello-kubernetes.example.com" http://localhost:8080/
+curl -H "Host: hello-kubernetes.example.com" http://localhost:8080/api/users
+```
+
+### Gateway API Resources Explained
+
+**Gateway (`k8s/gateway.yaml`)**
+- Defines the network entry point for your cluster
+- Specifies which GatewayClass to use (e.g., `istio`)
+- Configures listeners (HTTP on port 80)
+- Controls which routes can attach to it
+
+**HTTPRoute (`k8s/httproute.yaml`)**
+- Defines HTTP routing rules
+- Matches requests based on hostname and path
+- Routes traffic to backend services
+- Supports advanced features like:
+  - Path-based routing
+  - Header-based routing
+  - Traffic splitting
+  - Request/response modification
+
+### Advanced Gateway API Features
+
+#### Traffic Splitting (Blue/Green or Canary)
+
+You can modify the HTTPRoute to split traffic between different versions:
+
+```yaml
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: hello-kubernetes-route
+spec:
+  parentRefs:
+  - name: hello-kubernetes-gateway
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /api
+    backendRefs:
+    - name: hello-kubernetes-app-v1
+      port: 80
+      weight: 90
+    - name: hello-kubernetes-app-v2
+      port: 80
+      weight: 10
+```
+
+#### Header-Based Routing
+
+Route based on HTTP headers:
+
+```yaml
+rules:
+- matches:
+  - headers:
+    - name: x-version
+      value: v2
+    path:
+      type: PathPrefix
+      value: /api
+  backendRefs:
+  - name: hello-kubernetes-app-v2
+    port: 80
+```
+
+#### Request Redirection
+
+Redirect HTTP to HTTPS:
+
+```yaml
+rules:
+- matches:
+  - path:
+      type: PathPrefix
+      value: /old-path
+  filters:
+  - type: RequestRedirect
+    requestRedirect:
+      path:
+        type: ReplaceFullPath
+        replaceFullPath: /new-path
+      statusCode: 301
+```
+
+### Monitoring and Debugging
+
+```bash
+# Check Gateway status
+kubectl describe gateway hello-kubernetes-gateway
+
+# Check HTTPRoute status
+kubectl describe httproute hello-kubernetes-route
+
+# View Gateway events
+kubectl get events --field-selector involvedObject.name=hello-kubernetes-gateway
+
+# Check Gateway controller logs (for Istio)
+kubectl logs -n istio-system -l app=istio-ingressgateway
+
+# Test connectivity from within the cluster
+kubectl run curl-test --image=curlimages/curl -it --rm -- sh
+# Then inside the pod:
+curl -H "Host: hello-kubernetes.example.com" http://hello-kubernetes-gateway-istio.default.svc.cluster.local/
+```
+
+### Cleanup Gateway Resources
+
+```bash
+# Delete in reverse order
+kubectl delete httproute hello-kubernetes-route
+kubectl delete gateway hello-kubernetes-gateway
+kubectl delete -f k8s/
+```
+
 ### Scaling
 
 ```bash
@@ -267,7 +518,9 @@ kubectl describe service hello-kubernetes-app
 ├── server.js              # Application code
 ├── k8s/                   # Kubernetes manifests
 │   ├── deployment.yaml    # Deployment configuration
-│   └── service.yaml       # Service configuration
+│   ├── service.yaml       # Service configuration (ClusterIP)
+│   ├── gateway.yaml       # Gateway API Gateway resource
+│   └── httproute.yaml     # Gateway API HTTPRoute resource
 └── README.md              # This file
 ```
 

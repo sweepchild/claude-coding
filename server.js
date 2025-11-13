@@ -33,6 +33,42 @@ app.get('/api/info', (req, res) => {
   });
 });
 
+// Additional API endpoints for demonstrating Gateway API routing
+app.get('/api/users', (req, res) => {
+  res.json({
+    users: [
+      { id: 1, name: 'Alice', role: 'admin' },
+      { id: 2, name: 'Bob', role: 'user' },
+      { id: 3, name: 'Charlie', role: 'user' }
+    ],
+    timestamp: new Date().toISOString()
+  });
+});
+
+app.get('/api/products', (req, res) => {
+  res.json({
+    products: [
+      { id: 1, name: 'Widget A', price: 29.99 },
+      { id: 2, name: 'Widget B', price: 39.99 },
+      { id: 3, name: 'Widget C', price: 49.99 }
+    ],
+    timestamp: new Date().toISOString()
+  });
+});
+
+app.get('/api/status', (req, res) => {
+  res.json({
+    status: 'operational',
+    services: {
+      database: 'connected',
+      cache: 'connected',
+      queue: 'connected'
+    },
+    version: '1.0.0',
+    timestamp: new Date().toISOString()
+  });
+});
+
 // Start server
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`Server is running on port ${PORT}`);
